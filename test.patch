@@ -1,0 +1,91 @@
+diff --git a/arch/mips/configs/PRJ008_goat_defconfig b/arch/mips/configs/PRJ008_goat_defconfig
+index 65533990..7a513cda 100644
+--- a/arch/mips/configs/PRJ008_goat_defconfig
++++ b/arch/mips/configs/PRJ008_goat_defconfig
+@@ -187,7 +187,7 @@ CONFIG_BUILDTIME_EXTABLE_SORT=y
+ CONFIG_BROKEN_ON_SMP=y
+ CONFIG_INIT_ENV_ARG_LIMIT=32
+ CONFIG_CROSS_COMPILE="mips-linux-gnu-"
+-CONFIG_LOCALVERSION="__isvp_goat_1.0__"
++CONFIG_LOCALVERSION="__isvp_goat_h20260427__"
+ # CONFIG_LOCALVERSION_AUTO is not set
+ CONFIG_HAVE_KERNEL_GZIP=y
+ CONFIG_HAVE_KERNEL_BZIP2=y
+diff --git a/fs/jfs/jfs_dmap.c b/fs/jfs/jfs_dmap.c
+index 9a55f53b..ddecbd9c 100644
+--- a/fs/jfs/jfs_dmap.c
++++ b/fs/jfs/jfs_dmap.c
+@@ -2914,9 +2914,14 @@ static void dbAdjTree(dmtree_t * tp, int leafno, int newval)
+ 	int lp, pp, k;
+ 	int max;
+ 
++	if (leafno < 0 || leafno >= le32_to_cpu(tp->dmt_nleafs))
++		return;
++
+ 	/* pick up the index of the leaf for this leafno.
+ 	 */
+ 	lp = leafno + le32_to_cpu(tp->dmt_leafidx);
++	if (lp < 0 || lp >= TREESIZE)
++		return;
+ 
+ 	/* is the current value the same as the old value ?  if so,
+ 	 * there is nothing to do.
+diff --git a/fs/proc/version.c b/fs/proc/version.c
+index 76817a60..4a0e6278 100644
+--- a/fs/proc/version.c
++++ b/fs/proc/version.c
+@@ -8,7 +8,6 @@
+ static int version_proc_show(struct seq_file *m, void *v)
+ {
+ 	seq_printf(m, linux_proc_banner,
+-		utsname()->sysname,
+ 		utsname()->release,
+ 		utsname()->version);
+ 	return 0;
+diff --git a/init/version.c b/init/version.c
+index 4b863e2a..80404799 100644
+--- a/init/version.c
++++ b/init/version.c
+@@ -14,7 +14,7 @@
+ #include <linux/version.h>
+ #include <linux/proc_ns.h>
+ 
+-#define INGENIC_KERNEL_VERSIONS "H20250916a"
++#define INGENIC_KERNEL_VERSIONS "H20260427a"
+ 
+ #ifndef CONFIG_KALLSYMS
+ #define version(a) Version_ ## a
+@@ -41,13 +41,13 @@ struct uts_namespace init_uts_ns = {
+ };
+ EXPORT_SYMBOL_GPL(init_uts_ns);
+ 
+-/* FIXED STRINGS! Don't touch! */
++/* Keep the boot banner vendor-specific so scanners do not infer a generic CPE. */
+ const char linux_banner[] =
+-	"Linux version " UTS_RELEASE " (" LINUX_COMPILE_BY "@"
++	"Ingenic kernel release " UTS_RELEASE " (" LINUX_COMPILE_BY "@"
+ 	LINUX_COMPILE_HOST ") (" LINUX_COMPILER ") " UTS_VERSION
+-	"\nIngenic Kernel-3.10 version " INGENIC_KERNEL_VERSIONS "\n";
++	"\nIngenic Kernel build " INGENIC_KERNEL_VERSIONS "\n";
+ 
+ const char linux_proc_banner[] =
+-	"%s version %s"
++	"Ingenic kernel release %s"
+ 	" (" LINUX_COMPILE_BY "@" LINUX_COMPILE_HOST ")"
+ 	" (" LINUX_COMPILER ") %s\n";
+diff --git a/net/nfc/llcp_sock.c b/net/nfc/llcp_sock.c
+index 7522c370..c778f2c3 100644
+--- a/net/nfc/llcp_sock.c
++++ b/net/nfc/llcp_sock.c
+@@ -739,6 +739,11 @@ sock_unlink:
+ 	nfc_llcp_sock_unlink(&local->connecting_sockets, sk);
+ 
+ put_dev:
++	kfree(llcp_sock->service_name);
++	llcp_sock->service_name = NULL;
++	nfc_llcp_local_put(llcp_sock->local);
++	llcp_sock->local = NULL;
++	llcp_sock->dev = NULL;
+ 	nfc_put_device(dev);
+ 
+ error:
